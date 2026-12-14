@@ -8,14 +8,12 @@
 		"lib": ["es2020", "WebWorker"],
 		"types": ["node", "vscode"],
 		"paths": {
-			"$gitops": ["./gitops/lib-common.d.ts"]
+			"$gitops": ["./src/gitops/lib-common.d.ts"]
 		}
 	},
 	"include": [
-		"extension.ts",
-		"commands.ts",
 		"zip-utils.ts",
-		"gitops/*.ts",
+		"src/**/*.ts",
 		"ambient.d.ts",
 		"types.d.ts"
 	]

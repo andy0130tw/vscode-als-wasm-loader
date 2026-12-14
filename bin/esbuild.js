@@ -17,7 +17,7 @@ const sharedWebOptions = {
 	platform: 'browser',
 	alias: {
 		'vscode-jsonrpc': 'vscode-jsonrpc/browser',
-		'$gitops': './gitops/lib-web.js',
+		'$gitops': './src/gitops/lib-web.js',
 	},
 	sourcemap: true,
 	metafile: true,
@@ -25,7 +25,7 @@ const sharedWebOptions = {
 
 /** @type {BuildOptions} */
 const webOptions = {
-	entryPoints: ['extension.ts'],
+	entryPoints: ['src/extension.ts'],
 	outfile: 'dist/web/extension.js',
 	format: 'cjs',
 	...sharedWebOptions,
@@ -39,7 +39,7 @@ const sharedDesktopOptions = {
 	platform: 'node',
 	alias: {
 		'vscode-jsonrpc': 'vscode-jsonrpc/node',
-		'$gitops': './gitops/lib-desktop.js',
+		'$gitops': './src/gitops/lib-desktop.js',
 	},
 	sourcemap: true,
 	metafile: true,
@@ -47,7 +47,7 @@ const sharedDesktopOptions = {
 
 /** @type {BuildOptions} */
 const desktopOptions = {
-	entryPoints: ['extension.ts'],
+	entryPoints: ['src/extension.ts'],
 	outfile: 'dist/desktop/extension.js',
 	format: 'cjs',
 	...sharedDesktopOptions,

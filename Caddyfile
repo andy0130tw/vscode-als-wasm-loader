@@ -1,12 +1,13 @@
 {
-    auto_https off
+    auto_https disable_redirects
 }
 
-:8767 {
+localhost:8765 {
     file_server {
         browse
     }
     log
+    tls internal
 
     @options {
         method OPTIONS

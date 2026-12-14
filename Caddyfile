@@ -2,7 +2,7 @@
     auto_https off
 }
 
-:8765 {
+:8767 {
     file_server {
         browse
     }
@@ -18,6 +18,6 @@
         Access-Control-Allow-Headers *
         Access-Control-Allow-Methods "GET, HEAD, OPTIONS"
         Access-Control-Allow-Origin *
-        Cross-Origin-Resource-Policy cross-origin                                           
+        Cross-Origin-Resource-Policy cross-origin
     }
 }

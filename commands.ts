@@ -12,6 +12,7 @@ import {
   window,
   workspace,
   WorkspaceFolder,
+  QuickPick,
 } from 'vscode'
 import type { ConfiguredLibraryEntry } from './types'
 
@@ -29,7 +30,7 @@ const libraryCatelog: LibraryDescriptor[] = [
     slug: 'standard-library',
     url: 'https://github.com/agda/agda-stdlib',
     description: 'The Agda standard library',
-    defaultRef: 'v2.3',
+    defaultRef: 'v2.4',
   },
   {
     name: 'Cubical',
@@ -139,23 +140,26 @@ async function pickAndInstallFromLibraryCatalog(context: ExtensionContext) {
   const refEntryToItem = (iconID: string) => ({name, oid}: RefEntry) => ({ iconPath: { id: iconID }, label: name, oid })
   type RefEntryDesc = ReturnType<ReturnType<typeof refEntryToItem>>
 
-  const qp = window.createQuickPick<RefEntryDesc>()
+  const qp = window.createQuickPick<RefEntryDesc>() as QuickPick<RefEntryDesc> & { _isDisposed?: boolean }
   qp.placeholder = 'Select a tag or branch to clone...' // TODO: tag "or input a commit hash"
   qp.busy = true
+  qp.onDidHide(() => {
+    qp._isDisposed = true
+  })
+
+  const info = await fetchServerRefInfo(libPicked.descriptor.url)
+
+  const tags = info.tags.map(refEntryToItem('tag'))
+  const branches = info.branches.map(refEntryToItem('git-branch'))
+
+  qp.busy = false
+  qp.items = [...tags, ...branches]
+  // the user might be interrupted to install the missing the extension dependency
   qp.show()
 
-  fetchServerRefInfo(libPicked.descriptor.url).then(info => {
-    const tags = info.tags.map(refEntryToItem('tag'))
-    const branches = info.branches.map(refEntryToItem('git-branch'))
-
-    qp.busy = false
-    qp.items = [...tags, ...branches]
-    // the user might be interrupted to install the missing the extension dependency
-    qp.show()
-
-    const def = tags.find(it => it.label === libPicked.descriptor.defaultRef)
-    if (def) qp.activeItems = [def]
-  })
+  // XXX: auto-choose the tag with largest semver?
+  const def = tags.find(it => it.label === libPicked.descriptor.defaultRef)
+  if (def) qp.activeItems = [def]
 
   const commitPicked = await new Promise<RefEntryDesc | undefined>(resolve => {
     qp.onDidAccept(() => {

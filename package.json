@@ -13,9 +13,6 @@
 	"description": "WebAssembly loader and runtime for Agda Language Server",
 	"main": "./dist/desktop/extension.js",
 	"browser": "./dist/web/extension.js",
-	"activationEvents": [
-		"onStartupFinished"
-	],
 	"types": "./types.d.ts",
 	"files": [
 		"LICENSE",

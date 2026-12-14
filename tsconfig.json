@@ -2,7 +2,7 @@
 	"compilerOptions": {
 		"module": "Node16",
 		"moduleResolution": "Node16",
-		"skipLibCheck": true,
+		"skipLibCheck": false,
 		"strict": true,
 		"noEmit": true,
 		"lib": ["es2020", "WebWorker"],

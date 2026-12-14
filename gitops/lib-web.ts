@@ -36,16 +36,15 @@ async function ensureExtensionCommon(extensionID: string, extensionName: string 
       }, { title: 'Install' }, { title: 'Go to marketplace' }, { title: 'Not now', isCloseAffordance: true })
 
     if (choice?.title === 'Install') {
-      let ok = false
       try {
+        // if a "justification" prop is included, this creates an extra dialog for confirmation; otherwise it is installed silently
         await commands.executeCommand('workbench.extensions.installExtension', extensionID, { enable: true })
         window.showInformationMessage(`${extensionName} is installed successfully.`)
-        ok = true
       } catch (err) {
         console.error(`Failed to install ${extensionID}: `, err)
         window.showErrorMessage(`Failed to install ${extensionName}. Install it manually and try again.`)
+        break
       }
-      if (!ok) break
 
     } else if (choice?.title === 'Go to marketplace') {
       // TODO: support Open VSX

@@ -99,6 +99,15 @@ Starting with newer ALS (containing [this patch](https://github.com/agda/agda-la
 
 The setup step can be monitored by passing a function to `setupCallback`, which is called once the setup process is exited, with the exit code and the piped content of stderr as parameters, respectively. If this step fails and the callback is not set, the server will crash before its start.
 
+## Workspace URI mapping in VFS
+
+Workspace folders are mounted to the WASM VFS via [vscode-wasm](https://github.com/microsoft/vscode-wasm). They are accessible by the WASM runtime at a UNIX path prefix that depends on the number of [open workspace folders](https://code.visualstudio.com/docs/editing/workspaces/workspaces). The prefix is:
+
+* In a **Single-folder workspace**, `/workspace`. This is the most common scenerio.
+* In a **Multi-root workspace**, `/workspaces/<folder name>`, where `<folder name>` is the name of the specific workspace folder.
+
+Because the upstream's implementation is very crude and prone to error, there might be breaking changes on the scheme for this package.
+
 # Acknowledgements
 
 The included WASM WASI Core Extension fixes some WASM/WASI issues to satisfy Haskell-based WASM modules' need, including but not limited to:

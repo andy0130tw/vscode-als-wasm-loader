@@ -13,7 +13,7 @@
 	"description": "WebAssembly loader and runtime for Agda Language Server",
 	"main": "./dist/desktop/extension.js",
 	"browser": "./dist/web/extension.js",
-	"types": "./types.d.ts",
+	"types": "./src/types.d.ts",
 	"files": [
 		"LICENSE",
 		"CHANGELOG.md",
@@ -67,7 +67,7 @@
 					},
 					"default": [],
 					"scope": "resource",
-					"markdownDescription": "Paths to [library files](https://agda.readthedocs.io/en/latest/tools/package-system.html#library-files) to be loaded by ALS-WASM inside its virtual file system. After path resolution, each entry is written as one line in the generated `libraries` file.\n\nA path *not* beginning with `/` is interpreted as a relative path, resolved according to the scope it is defined. In user settings it is resolved against `/`, while in workspace (when single-rooted) or workspace-folder (when multi-rooted) settings, relative paths are resolved against the corresponding workspace folder. For example, [PLFA](https://github.com/plfa/plfa.github.io) can be set up with a single entry: `standard-library/standard-library.agda-lib`.\n\nNote that the lists from all scopes will be combined per window."
+					"markdownDescription": "Paths to [library files](https://agda.readthedocs.io/en/latest/tools/package-system.html#library-files) to be loaded by ALS-WASM inside its virtual file system. This corresponds to the `libraries` config file for Agda, but preprocessed with path resolution (see project README to learn more).\n\nA path *not* beginning with `/` is interpreted as a relative path, resolved according to the scope it is defined. In user settings it is resolved against `/`, while in workspace (when single-rooted) or workspace-folder (when multi-rooted) settings, relative paths are resolved against the corresponding workspace folder. For example, [PLFA](https://github.com/plfa/plfa.github.io)'s reference to standard-library can be set up with a single entry, as a user/workspace setting: `standard-library/standard-library.agda-lib`.\n\nNote that the lists from all scopes will be combined per window."
 				}
 			}
 		}

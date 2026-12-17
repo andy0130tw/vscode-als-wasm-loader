@@ -119,8 +119,17 @@ export interface ALSWasmLoaderExports {
   listInstalledLibraries(): Promise<LibraryEntry>
 
   /**
-   * New in v0.9.0. */
+   * New in v0.9.0.
+   * Gather all configured libraries in the settings `alsWasmLoader.libraryFilePaths`.
+   * Return a list of configs found, along with a list of absolute VFS paths.
+   * Note that paths are not always the canonicalized ones of the settings.
+   * Currently only paths to git submodules in VS Code for the Web are rewritten according to the submodule cloner. */
   listConfiguredLibraries(uri: Uri): Promise<ConfiguredLibraryEntry[]>
+
+  /**
+   * New in v0.9.0.
+   * Split the name and the version parts of a library name, according to Agda. */
+  parseLibName(name: string): [string, string[]]
 }
 
 interface _ALSServerOptions {

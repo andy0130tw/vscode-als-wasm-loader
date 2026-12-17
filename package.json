@@ -48,12 +48,12 @@
 		"commands": [
 			{
 				"command": "als-wasm-loader.manage-libraries",
-				"category": "ALS WASM Loader",
+				"category": "Agda/ALS WASM",
 				"title": "Manage libraries..."
 			},
 			{
 				"command": "als-wasm-loader.show-configured-libraries",
-				"category": "ALS WASM Loader",
+				"category": "Agda/ALS WASM",
 				"title": "Show configured libraries"
 			}
 		],

@@ -18,6 +18,7 @@ import {
 import * as ExtCommands from './commands'
 import { memfsUnzip, prepareMemfsFromAgdaDataZip } from './zip-utils'
 import { GitSubmoduleClonerAPI } from '$gitops'
+import { parseLibName } from './commands'
 
 async function exists(uri: Uri) {
   return workspace.fs.stat(uri).then(() => true, err => {
@@ -253,8 +254,10 @@ export async function activate(context: ExtensionContext): Promise<ALSWasmLoader
     createUriConverters,
     memfsUnzip,
     prepareMemfsFromAgdaDataZip,
+
     listInstalledLibraries: ExtCommands.listInstalledLibraries(context),
     listConfiguredLibraries: ExtCommands.listConfiguredLibraries,
+    parseLibName,
   }
 }
 

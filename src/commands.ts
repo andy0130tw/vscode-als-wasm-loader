@@ -58,7 +58,7 @@ type QuickPickItemVariant = (LibProbeResult | { kind: QuickPickItemKind.Separato
 type InstalledLibraryDesc = QuickPickItem & LibProbeResult
 type InstalledLibraryQuickPickItem = QuickPickItem & QuickPickItemVariant
 
-const parseLibName = (text: string): [string, string[]] => {
+export function parseLibName(text: string): [string, string[]] {
   const cs = Array.from(text)
   let i = cs.length - 1
   for (; i >= 0; i--) {
@@ -73,7 +73,7 @@ const parseLibName = (text: string): [string, string[]] => {
   return [text, []]
 }
 
-async function showActionPicker(item: InstalledLibraryQuickPickItem) {
+async function showLibraryActionPicker(item: InstalledLibraryQuickPickItem) {
   if (!('data' in item) || !item.resourceUri) return
   const uriToLibFolder = item.data.folderUri
   const uriToLibFile = item.resourceUri
@@ -124,8 +124,8 @@ async function showActionPicker(item: InstalledLibraryQuickPickItem) {
   await choice?.callback()
 }
 
-async function pickAndInstallFromLibraryCatalog(context: ExtensionContext) {
-  const libPicked = await window.showQuickPick<QuickPickItem & { descriptor: LibraryDescriptor }>(libraryCatelog.map(lib => {
+async function showLibraryInstaller(): Promise<LibraryDescriptor | undefined> {
+  const picked = await window.showQuickPick(libraryCatelog.map(lib => {
     return {
       iconPath: { id: 'package' },
       label: lib.name,
@@ -133,21 +133,26 @@ async function pickAndInstallFromLibraryCatalog(context: ExtensionContext) {
       descriptor: lib,
     }
   }), { placeHolder: 'Select a library...' })
-  if (libPicked == null) return
+  return picked?.descriptor
+}
 
+interface RefEntryDesc {
+  iconPath?: { id: string }
+  label: string
+  oid: string
+}
+
+async function showLibraryRefPicker(libDesc: LibraryDescriptor) {
   // --- fetch list of refs and let user pick a commit
 
   const refEntryToItem = (iconID: string) => ({name, oid}: RefEntry) => ({ iconPath: { id: iconID }, label: name, oid })
-  type RefEntryDesc = ReturnType<ReturnType<typeof refEntryToItem>>
 
-  const qp = window.createQuickPick<RefEntryDesc>() as QuickPick<RefEntryDesc> & { _isDisposed?: boolean }
+  const qp = window.createQuickPick() as QuickPick<RefEntryDesc>
   qp.placeholder = 'Select a tag or branch to clone...' // TODO: tag "or input a commit hash"
   qp.busy = true
-  qp.onDidHide(() => {
-    qp._isDisposed = true
-  })
+  qp.show()
 
-  const info = await fetchServerRefInfo(libPicked.descriptor.url)
+  const info = await fetchServerRefInfo(libDesc.url)
 
   const tags = info.tags.map(refEntryToItem('tag'))
   const branches = info.branches.map(refEntryToItem('git-branch'))
@@ -158,7 +163,7 @@ async function pickAndInstallFromLibraryCatalog(context: ExtensionContext) {
   qp.show()
 
   // XXX: auto-choose the tag with largest semver?
-  const def = tags.find(it => it.label === libPicked.descriptor.defaultRef)
+  const def = tags.find(it => it.label === libDesc.defaultRef)
   if (def) qp.activeItems = [def]
 
   const commitPicked = await new Promise<RefEntryDesc | undefined>(resolve => {
@@ -172,10 +177,11 @@ async function pickAndInstallFromLibraryCatalog(context: ExtensionContext) {
     })
   })
 
-  // XXX: allow to go back?
-  if (commitPicked == null) return
+  return commitPicked
+}
 
-  const subdirBaseName = `${libPicked.descriptor.slug}-${commitPicked?.label}`
+async function installLibrary(baseUri: Uri, libDesc: LibraryDescriptor, commitPicked: RefEntryDesc) {
+  const subdirBaseName = `${libDesc.slug}-${commitPicked?.label}`
   let subdirName = subdirBaseName
   // pick a fresh name?
   // let cnt = 0
@@ -184,7 +190,7 @@ async function pickAndInstallFromLibraryCatalog(context: ExtensionContext) {
   // }
 
   let dirCreated = false
-  const dest = Uri.joinPath(context.globalStorageUri, subdirName)
+  const dest = Uri.joinPath(baseUri, subdirName)
 
   try {
     const stat = await workspace.fs.stat(dest)
@@ -201,13 +207,13 @@ async function pickAndInstallFromLibraryCatalog(context: ExtensionContext) {
 
   try {
     await window.withProgress({
-      title: `Cloning ${libPicked.descriptor.slug} ${commitPicked?.label}`,
+      title: `Cloning "${libDesc.slug}" ${commitPicked?.label}`,
       location: ProgressLocation.Notification,
     }, prog => {
       return gitClone(
-        libPicked.descriptor.url,
+        libDesc.url,
         dest,
-        (commitPicked as RefEntryDesc).oid,
+        commitPicked.oid,
         {
           shallow: true,
           onProgress: prog.report.bind(prog),
@@ -224,7 +230,7 @@ async function pickAndInstallFromLibraryCatalog(context: ExtensionContext) {
     throw err
   }
 
-  window.showInformationMessage(`${libPicked.descriptor.slug} ${commitPicked?.label} is installed.`)
+  window.showInformationMessage(`${libDesc.slug} ${commitPicked?.label ?? '?'} is installed.`)
 }
 
 async function probeInstalledLibraries(root: Uri) {
@@ -251,9 +257,10 @@ async function probeInstalledLibraries(root: Uri) {
       const uriToLibFile = Uri.joinPath(uri, libFile)
 
       const content = new TextDecoder().decode(await workspace.fs.readFile(uriToLibFile))
-      // we can keep the parsing quick and dirty because we only need to parse known libraries in catelog
+      // parsing the file accurately is too much work;
+      // if we restrict ourselves only parsing known libraries in catalog, this is the minimal one
       const parsed = content.match(/^\s*name:\s*(\S+)/m)
-      const [libName, libVersion] = parseLibName(parsed ? parsed[1] : '(unnamed)')
+      const [libName, libVersion] = parseLibName(parsed ? parsed[1] : '(unknown?)')
 
       return {
         name: libName,
@@ -343,8 +350,12 @@ type ConfigMappers<T, U> = {
   workspaceFolder: (paths: T, wsf: WorkspaceFolder) => U,
 }
 
-function aggregateConfigurations<T extends unknown[], U extends unknown[]>(section: string, key: string, mappers: ConfigMappers<T, U>) {
-  // NOTE: sorted by the same order as insertion in `libraries` file
+function aggregateConfigurations<T extends unknown[], U extends unknown[]>(
+  section: string,
+  key: string,
+  mappers: ConfigMappers<T, U>,
+  folders?: readonly WorkspaceFolder[]) {
+
   const configsFound = []
 
   const unscopedConfig = workspace.getConfiguration(section)
@@ -358,8 +369,6 @@ function aggregateConfigurations<T extends unknown[], U extends unknown[]>(secti
     })
   }
 
-  const folders = workspace.workspaceFolders
-  // we should have reversed the array, but the result (either 0 or 1 element) is the same; see below
   if (!folders?.length) return configsFound
 
   const wsPaths = unscopedConfigSources?.workspaceValue
@@ -448,7 +457,8 @@ export async function listConfiguredLibraries(): Promise<ConfiguredLibraryEntry[
     workspaceFolder: (ps, wsf) => toAbsolutePaths(ps, `/workspaces/${wsf.name}`),
   }
 
-  const configs = aggregateConfigurations(CONFIG_SECTION, CONFIG_KEY, mappers) as ConfiguredLibraryEntry[]
+  const configs = aggregateConfigurations(
+    CONFIG_SECTION, CONFIG_KEY, mappers, workspace.workspaceFolders) as ConfiguredLibraryEntry[]
 
   return mapAsync(configs, async ({ paths, ...rest }) => ({
     paths: await mapAsync(paths, resolveWithWorkspaceFolderMappings), ...rest,
@@ -511,10 +521,16 @@ async function _manageLibraries(context: ExtensionContext, ..._args: any[]) {
     const item = qp.selectedItems[0]
     if ('command' in item) {
       if (item.command === 'install-a-library') {
-        pickAndInstallFromLibraryCatalog(context)
+        ;(async () => {
+          const lib = await showLibraryInstaller()
+          if (lib == null) return
+          const ref = await showLibraryRefPicker(lib)
+          if (ref == null) return
+          await installLibrary(context.globalStorageUri, lib, ref)
+        })()
       }
     } else if ('data' in item) {
-      await showActionPicker(item)
+      await showLibraryActionPicker(item)
     }
   })
 

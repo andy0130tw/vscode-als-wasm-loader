@@ -4,7 +4,25 @@ A helper extension to load and spin up a functional instance of the WebAssembly 
 
 Designed to work jointly with [Agda mode for VS Code](https://marketplace.visualstudio.com/items?itemName=banacorn.agda-mode), this extension contains a patched instance of the [WASM WASI Core Extension](https://marketplace.visualstudio.com/items?itemName=ms-vscode.wasm-wasi-core). Consequently, the consumer of this package is expected to prepare a [WASM module](https://github.com/agda/agda-language-server) that is compiled with `WebAssembly.compile`, along with all data files and interface files, placed in a in-memory VFS.
 
-# Sample usage
+# User guide
+
+This extension provides a simple interface for library management. Installed libraries can be queried from the extension API so that Agda knows where to find them.
+
+* Use the command **Agda/ALS WASM: Manage libraries...** to clone core libraries from GitHub.
+* Set the config key `alsWasmLoader.libraryFilePaths` to include additional paths. This is mainly used to point to libraries in your workspace. Paths are resolved inside WASM's virtual filesystem (see below).
+
+On VS Code for the Web, library management is powered by the [**Submodule Cloner**](https://github.com/qbane/vscode-git-submodule-cloner) extension. You will be prompted to install it the first time you use it.
+
+## Workspace URI mapping in VFS
+
+Workspace folders are mounted to the WASM VFS via [vscode-wasm](https://github.com/microsoft/vscode-wasm). They are accessible by the WASM runtime at a UNIX path prefix that depends on the number of [open workspace folders](https://code.visualstudio.com/docs/editing/workspaces/workspaces). The prefix is:
+
+* In a **Single-folder workspace**, `/workspace`. This is the most common scenerio.
+* In a **Multi-root workspace**, `/workspaces/<folder name>`, where `<folder name>` is the name of the specific workspace folder.
+
+Because the upstream's implementation is very crude and prone to error, there might be breaking changes on the scheme for this package.
+
+# Sample extension API usage
 
 Use this in your extension's activation script as a starting point:
 
@@ -98,15 +116,6 @@ You can setup other memfs' in the hook `presetupCallback`. Be careful of mount p
 Starting with newer ALS (containing [this patch](https://github.com/agda/agda-language-server/pull/39)) powered by Agda v2.8.0 or later, you can skip the memfs preparation step with the option `runSetupFirst`. The factory will run command `als --setup` before actually running the server, extracting data files (in v2.8.0 this is ~600 kB) to the memfs' datadir. The downside is that no interface file for Agda built-ins will be written due to memfs being read-only at runtime (for now).
 
 The setup step can be monitored by passing a function to `setupCallback`, which is called once the setup process is exited, with the exit code and the piped content of stderr as parameters, respectively. If this step fails and the callback is not set, the server will crash before its start.
-
-## Workspace URI mapping in VFS
-
-Workspace folders are mounted to the WASM VFS via [vscode-wasm](https://github.com/microsoft/vscode-wasm). They are accessible by the WASM runtime at a UNIX path prefix that depends on the number of [open workspace folders](https://code.visualstudio.com/docs/editing/workspaces/workspaces). The prefix is:
-
-* In a **Single-folder workspace**, `/workspace`. This is the most common scenerio.
-* In a **Multi-root workspace**, `/workspaces/<folder name>`, where `<folder name>` is the name of the specific workspace folder.
-
-Because the upstream's implementation is very crude and prone to error, there might be breaking changes on the scheme for this package.
 
 # Acknowledgements
 

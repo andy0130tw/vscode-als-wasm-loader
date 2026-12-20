@@ -68,6 +68,15 @@
 					"default": [],
 					"scope": "resource",
 					"markdownDescription": "Paths to [library files](https://agda.readthedocs.io/en/latest/tools/package-system.html#library-files) to be loaded by ALS-WASM inside its virtual file system. This corresponds to the `libraries` config file for Agda, but preprocessed with path resolution (see project README to learn more).\n\nA path *not* beginning with `/` is interpreted as a relative path, resolved according to the scope it is defined. In user settings it is resolved against `/`, while in workspace (when single-rooted) or workspace-folder (when multi-rooted) settings, relative paths are resolved against the corresponding workspace folder. For example, [PLFA](https://github.com/plfa/plfa.github.io)'s reference to standard-library can be set up with a single entry, as a user/workspace setting: `standard-library/standard-library.agda-lib`.\n\nNote that the lists from all scopes will be combined per window."
+				},
+				"alsWasmLoader.defaultLibraries": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					},
+					"default": [],
+					"scope": "window",
+					"markdownDescription": "Names of [default libraries](https://agda.readthedocs.io/en/v2.9.0/tools/package-system.html#default-libraries) to be loaded by ALS-WASM inside its virtual file system, when an Agda file is not associated with any `.agda-lib` file. This corresponds to the `defaults` config file for Agda.\n\nPaths to libraries are queried according to `#alsWasmLoader.libraryFilePaths#`.\n\nNote that unlike `#alsWasmLoader.libraryFilePaths#`, only entries from the most specific scope are read."
 				}
 			}
 		}

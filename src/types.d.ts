@@ -25,6 +25,8 @@ type URIConverters = {
 export interface DisposableMessageTransports extends MessageTransports {
   /** new in v0.7.0 */
   dispose(): Promise<number>
+  /** new in v0.9.0 */
+  resolveVFSPath(path: string): Promise<Uri | undefined>
 }
 
 /** Note that the file system options are stripped out on purpose */
@@ -128,8 +130,26 @@ export interface ALSWasmLoaderExports {
 
   /**
    * New in v0.9.0.
+   * Get default library names in the settings `alsWasmLoader.defaultLibraries`. */
+  getDefaultLibraryNames(): string[] | null
+
+  /**
+   * New in v0.9.0.
    * Split the name and the version parts of a library name, according to Agda. */
   parseLibName(name: string): [string, string[]]
+
+  /**
+   * New in v0.9.0.
+   * Parse the "LibraryError" error message returned by Agda,
+   * as a technique for retrieving installed libraries in the WASM environment.
+   * See: https://agda.readthedocs.io/en/v2.9.0/tools/package-system.html#installing-libraries */
+  parseLibraryErrorString(text: string): {
+    pathToLibs: string,
+    libs: {
+      name: [string, string[]],
+      path: string,
+    }[]
+  }
 }
 
 interface _ALSServerOptions {

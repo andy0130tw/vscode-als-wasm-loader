@@ -18,7 +18,7 @@ import {
 import * as ExtCommands from './commands'
 import { memfsUnzip, prepareMemfsFromAgdaDataZip } from './zip-utils'
 import { GitSubmoduleClonerAPI } from '$gitops'
-import { parseLibName } from './commands'
+import { parseLibName, parseLibraryErrorString } from './parser'
 
 async function exists(uri: Uri) {
   return workspace.fs.stat(uri).then(() => true, err => {
@@ -176,6 +176,8 @@ export async function activate(context: ExtensionContext): Promise<ALSWasmLoader
       // patch the stdin pipe
       const stdio = this.createStdio()
 
+      const rootfs = await this.wasm.createRootFileSystem(mountPoints)
+
       const process = await this.wasm.createProcess('als', this.module, {
         initial: 1,  // we do not use threads, so it is a waste to allocate this
         maximum: 1,
@@ -185,15 +187,19 @@ export async function activate(context: ExtensionContext): Promise<ALSWasmLoader
         env,
         stdio,
         args: options.args ?? ['+RTS', '-V1', '-RTS'],
-        mountPoints,
+        rootFileSystem: rootfs,
         ...processOptions,
       })
 
       const transports = await startServer(process) as DisposableMessageTransports
       this.aliveTransports.add(transports)
 
+      transports.resolveVFSPath = (path: string) => rootfs.toVSCode(path)
       transports.dispose = async () => {
         const ret = await process.terminate()
+        transports.resolveVFSPath = async () => {
+          throw new Error('Transport has been disposed')
+        }
         this.aliveTransports.delete(transports)
         return ret
       }
@@ -257,7 +263,10 @@ export async function activate(context: ExtensionContext): Promise<ALSWasmLoader
 
     listInstalledLibraries: ExtCommands.listInstalledLibraries(context),
     listConfiguredLibraries: ExtCommands.listConfiguredLibraries,
+    getDefaultLibraryNames: ExtCommands.getDefaultLibraryNames,
+
     parseLibName,
+    parseLibraryErrorString,
   }
 }
 

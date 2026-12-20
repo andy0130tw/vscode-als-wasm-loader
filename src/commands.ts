@@ -1,4 +1,3 @@
-import { fetchServerRefInfo, gitClone, maybeRewriteGitSubmodulePath, RefEntry } from '$gitops'
 import {
   type ExtensionContext,
   FileType,
@@ -15,6 +14,8 @@ import {
   QuickPick,
 } from 'vscode'
 import type { ConfiguredLibraryEntry } from './types'
+import { fetchServerRefInfo, gitClone, maybeRewriteGitSubmodulePath, RefEntry } from '$gitops'
+import { parseLibName } from './parser'
 
 interface LibraryDescriptor {
   name: string
@@ -24,7 +25,11 @@ interface LibraryDescriptor {
   defaultRef: string
 }
 
-const libraryCatelog: LibraryDescriptor[] = [
+const CONFIG_SECTION = 'alsWasmLoader'
+const CONFIG_KEY_LIBRARY_FILE_PATHS = 'libraryFilePaths'
+const CONFIG_KEY_DEFAULT_LIBRARIES = 'defaultLibraries'
+
+const libraryCatalog: LibraryDescriptor[] = [
   {
     name: 'Standard library',
     slug: 'standard-library',
@@ -58,19 +63,10 @@ type QuickPickItemVariant = (LibProbeResult | { kind: QuickPickItemKind.Separato
 type InstalledLibraryDesc = QuickPickItem & LibProbeResult
 type InstalledLibraryQuickPickItem = QuickPickItem & QuickPickItemVariant
 
-export function parseLibName(text: string): [string, string[]] {
-  const cs = Array.from(text)
-  let i = cs.length - 1
-  for (; i >= 0; i--) {
-    const c = cs[i]
-    if (!(c == '.' || (c >= '0' && c <= '9'))) break
-  }
-  if (cs[i] == '-') {
-    const nn = text.slice(0, i)
-    const vv = text.slice(i + 1).split('.')
-    if (vv.every(x => !!x)) return [nn, vv]
-  }
-  return [text, []]
+interface RefEntryDesc {
+  iconPath?: { id: string }
+  label: string
+  oid: string
 }
 
 async function showLibraryActionPicker(item: InstalledLibraryQuickPickItem) {
@@ -125,7 +121,7 @@ async function showLibraryActionPicker(item: InstalledLibraryQuickPickItem) {
 }
 
 async function showLibraryInstaller(): Promise<LibraryDescriptor | undefined> {
-  const picked = await window.showQuickPick(libraryCatelog.map(lib => {
+  const picked = await window.showQuickPick(libraryCatalog.map(lib => {
     return {
       iconPath: { id: 'package' },
       label: lib.name,
@@ -134,12 +130,6 @@ async function showLibraryInstaller(): Promise<LibraryDescriptor | undefined> {
     }
   }), { placeHolder: 'Select a library...' })
   return picked?.descriptor
-}
-
-interface RefEntryDesc {
-  iconPath?: { id: string }
-  label: string
-  oid: string
 }
 
 async function showLibraryRefPicker(libDesc: LibraryDescriptor) {
@@ -325,17 +315,10 @@ async function probeInstalledLibraries(root: Uri) {
 async function _listInstalledLibraries(context: ExtensionContext) {
   const entries = await probeInstalledLibraries(context.globalStorageUri)
   const paths = entries.filter(x => ('data' in x)).map(x => x.data.folderName + '/' + x.data.libFileName)
-  // to strip the leading "/"
-  const configuredLibs = await listConfiguredLibraries()
-    .then(xss => xss.flatMap(xs => xs.paths.map(x => x.slice(1))))
   return {
-    // FIXME: hot fix so that submodule paths do not need to start with base
-    base: '',
+    base: '$ALSWASM_GLOBAL_STORE_DIR',
     prefix: context.globalStorageUri,
-    paths: [
-      ...paths.map(x => '$ALSWASM_GLOBAL_STORE_DIR/' + x),
-      ...configuredLibs,
-    ],
+    paths,
   }
 }
 
@@ -447,9 +430,6 @@ export async function listConfiguredLibraries(): Promise<ConfiguredLibraryEntry[
     return Promise.all(arr.map(mapper))
   }
 
-  const CONFIG_SECTION = 'alsWasmLoader'
-  const CONFIG_KEY = 'libraryFilePaths'
-
   const toAbsolutePaths = (ps: string[], base: string) => ps.map(p => p[0] === '/' ? p : joinPath(base, p))
   const mappers: ConfigMappers<string[], string[]> = {
     global: ps => toAbsolutePaths(ps, '/'),
@@ -458,7 +438,7 @@ export async function listConfiguredLibraries(): Promise<ConfiguredLibraryEntry[
   }
 
   const configs = aggregateConfigurations(
-    CONFIG_SECTION, CONFIG_KEY, mappers, workspace.workspaceFolders) as ConfiguredLibraryEntry[]
+    CONFIG_SECTION, CONFIG_KEY_LIBRARY_FILE_PATHS, mappers, workspace.workspaceFolders) as ConfiguredLibraryEntry[]
 
   return mapAsync(configs, async ({ paths, ...rest }) => ({
     paths: await mapAsync(paths, resolveWithWorkspaceFolderMappings), ...rest,
@@ -560,6 +540,12 @@ async function _manageLibraries(context: ExtensionContext, ..._args: any[]) {
       }
     }
   })
+}
+
+export function getDefaultLibraryNames(): string[] | null {
+  const unscopedConfig = workspace.getConfiguration(CONFIG_SECTION)
+  const sources = unscopedConfig.inspect<string[]>(CONFIG_KEY_DEFAULT_LIBRARIES)
+  return sources?.workspaceValue ?? sources?.globalValue ?? null
 }
 
 const makeCurried = <Head = unknown, Tail extends unknown[] = unknown[], Ret = unknown>

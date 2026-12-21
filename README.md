@@ -95,9 +95,9 @@ If you are using TypeScript, include the type definition `types.d.ts` to have a 
 
 When the language client is busy, stopping the language client will not terminate the WASM module immediately.
 
-The transport object returned from `AgdaLanguageServerFactory.createServer` implements the [Disposable](https://vscode-api.netlify.app/classes/vscode.disposable) interface. When its `dispose` method is called, the worker executing the WASM module will be terminated (if it is running), and a promise resolving to the exit code is returned. As illustrated in the example, it is very hacky to retain a reference to the transport object while fully adhering to the API structure and avoiding monkey-patching anything.
+The transport object returned from `AgdaLanguageServerFactory.createServer` implements the [Disposable](https://vscode-api.netlify.app/vscode/disposable) interface. When its `dispose` method is called, the worker executing the WASM module will be terminated (if it is running), and a promise resolving to the exit code is returned. As illustrated in the example, it is very hacky to retain a reference to the transport object while fully adhering to the API structure and avoiding monkey-patching anything.
 
-The factory itself is also a Disposable. Disposing it will terminate all workers created from it. You can register it to your extension's [`context.subscriptions`](https://vscode-api.netlify.app/interfaces/vscode.extensioncontext#subscriptions).
+The factory itself is also a Disposable. Disposing it will terminate all workers created from it. You can register it to your extension's [`context.subscriptions`](https://vscode-api.netlify.app/vscode/extensioncontext#subscriptions).
 
 ## Note: Preparing the memory filesystems
 
